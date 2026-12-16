@@ -1,0 +1,8 @@
+[
+  {"method": "GET", "path": "/api/modules", "label": "Module list (JSON)", "description": "List all discovered modules", "expect_status": 200, "expect_body": "\"auth-api\""},
+  {"method": "GET", "path": "/api/modules/md-engine", "label": "Module details (JSON)", "description": "Details including rendered README", "expect_status": 200, "expect_body": "\"readme_html\""},
+  {"method": "GET", "path": "/modules/auth-api", "label": "Auth API docs page", "description": "README and source structure for auth-api", "expect_status": 200, "expect_body": "README.md"},
+  {"method": "GET", "path": "/modules/auth-ui", "label": "Auth UI docs page", "description": "README and source structure for auth-ui", "expect_status": 200},
+  {"method": "GET", "path": "/modules/md-engine", "label": "md-engine docs page", "description": "README and source structure for md-engine", "expect_status": 200},
+  {"method": "GET", "path": "/api/modules/does-not-exist", "label": "Missing module", "description": "Unknown module returns 404 JSON", "expect_status": 404}
+]

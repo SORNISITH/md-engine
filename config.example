@@ -1,0 +1,15 @@
+package main
+
+import mdengine "github.com/SORNISITH/md-engine"
+
+func configureDocs() (*mdengine.Engine, error) {
+	docs := mdengine.New(mdengine.Config{
+		Root:          ".",
+		ReadmeNames:   []string{"README.md"},
+		EndpointsFile: "endpoints.json",
+	})
+	if err := docs.Init(); err != nil {
+		return nil, err
+	}
+	return docs, nil
+}
