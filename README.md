@@ -1,14 +1,12 @@
 # md-engine
 
-![md-engine](screenshot.png)
-
 ## Configuration
 
 ```go
 docs := mdengine.New(mdengine.Config{
-	Root:          ".",
-	ReadmeNames:   []string{"README.md"},
-	EndpointsFile: "endpoints.json",
+	Root:    ".",
+	Router:  router,
+	BaseURL: "http://127.0.0.1:7273",
 })
 if err := docs.Init(); err != nil {
 	log.Fatal(err)
@@ -19,40 +17,34 @@ if err := docs.Init(); err != nil {
 
 | Field | Type | Default / Notes |
 | --- | --- | --- |
-| `Root` | `string` | `"."` (workspace root with `go.mod`) |
-| `ReadmeNames` | `[]string` | `[]string{"README.md"}` (case-insensitive) |
+| `Root` | `string` | `"."` (folder with `go.mod`) |
+| `ReadmeNames` | `[]string` | `["README.md"]` |
 | `EndpointsFile` | `string` | `"endpoints.json"` |
+| `Router` | `gin.IRouter` | set -> mounts routes |
+| `Prefix` | `string` | `"/api/modules"` |
+| `BaseURL` | `string` | target for `/:name/tests` |
 
 ### `endpoints.json`
 
 ```json
-[
-  {
-    "method": "GET",
-    "path": "/api/modules",
-    "label": "Module list",
-    "description": "List all modules",
-    "expect_status": 200,
-    "expect_body": "\"auth-api\""
-  }
-]
+[{"method": "GET", "path": "/api/modules", "label": "Module list", "expect_status": 200, "expect_body": "\"auth-api\""}]
 ```
 
 ## API
 
 - `mdengine.New(config Config) *Engine`
 - `(e *Engine) Init() error`
+- `(e *Engine) RegisterRoutes(router gin.IRouter)`
 - `(e *Engine) Modules() ([]Module, error)`
 - `(e *Engine) Module(name string) (Module, error)`
 - `(e *Engine) ReadMarkdown(path string) (string, error)`
+- `(e *Engine) RunEndpointTests(ctx, name, baseURL string) ([]EndpointTest, error)`
 - `mdengine.RenderMarkdown(source string) (string, error)`
-- `(e *Engine) RunEndpointTests(ctx context.Context, name, baseURL string) ([]EndpointTest, error)`
 
-## Demo Endpoints
+## Endpoints
 
-| Method | Path | Purpose |
+| Method | Path | Returns |
 | --- | --- | --- |
-| `GET` | `/api/modules` | List discovered modules (JSON) |
-| `GET` | `/api/modules/:name` | Module details, `readme_html`, `tree`, `files`, `endpoints` |
-| `GET` | `/api/modules/:name/tests` | Run `endpoints.json` checks |
-| `GET` | `/modules/:name` | Rendered module docs page |
+| `GET` | `/api/modules` | module list |
+| `GET` | `/api/modules/:name` | `readme_html`, `tree`, `files`, `endpoints` |
+| `GET` | `/api/modules/:name/tests` | `endpoints.json` results |

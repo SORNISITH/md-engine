@@ -1,4 +1,9 @@
-// Package mdengine indexes workspace modules and renders their Markdown.
+// Package mdengine:
+//
+//	docs := mdengine.New(mdengine.Config{Root: ".", Router: r, BaseURL: "http://127.0.0.1:7273"})
+//	err := docs.Init()
+//	mods, _ := docs.Modules()
+//	html, _ := mdengine.RenderMarkdown("# hi")
 package mdengine
 
 import (
@@ -20,7 +25,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/extension"
 )
 
 // ErrModuleNotFound is returned when a requested module does not exist.
@@ -29,16 +36,17 @@ var ErrModuleNotFound = errors.New("module not found")
 // ErrUnsupportedFile is returned when ReadMarkdown is not given a .md file.
 var ErrUnsupportedFile = errors.New("md-engine: only .md files are supported")
 
-// Config controls where the engine scans for modules and their READMEs.
 type Config struct {
-	// Root is the workspace directory containing module folders and go.mod.
-	Root string
-	// ReadmeNames optionally overrides the README filenames to look for.
-	// Matching is case-insensitive; default is README.md.
-	ReadmeNames []string
-	// EndpointsFile is the optional JSON file in each module folder listing
-	// clickable test endpoints. Default is endpoints.json.
-	EndpointsFile string
+	Root          string   // "."
+	ReadmeNames   []string // []string{"README.md"}
+	EndpointsFile string   // "endpoints.json"
+
+	// Router: r -> Init mounts GET {Prefix}, {Prefix}/:name, {Prefix}/:name/tests
+	Router gin.IRouter
+	// Prefix: "/api/modules" (default)
+	Prefix string
+	// BaseURL: "http://127.0.0.1:7273" -> target of {Prefix}/:name/tests
+	BaseURL string
 }
 
 // FileEntry describes one file or directory inside a module folder.
@@ -88,7 +96,6 @@ type Module struct {
 	Tree        string
 }
 
-// Engine scans module folders and converts Markdown documentation to HTML.
 // The first scan is cached for the life of the process.
 type Engine struct {
 	Config
@@ -98,7 +105,6 @@ type Engine struct {
 	cached   []Module
 }
 
-// New creates a documentation engine using the shared Config pattern.
 func New(config Config) *Engine {
 	if strings.TrimSpace(config.Root) == "" {
 		config.Root = "."
@@ -112,7 +118,6 @@ func New(config Config) *Engine {
 	return &Engine{Config: config}
 }
 
-// Init validates the root directory and loads module versions from root go.mod.
 func (e *Engine) Init() error {
 	info, err := os.Stat(e.Config.Root)
 	if err != nil {
@@ -138,6 +143,9 @@ func (e *Engine) Init() error {
 	e.versions = versions
 	e.cached = nil
 	e.mu.Unlock()
+	if e.Router != nil {
+		e.RegisterRoutes(e.Router)
+	}
 	return nil
 }
 
@@ -269,7 +277,8 @@ func (e *Engine) ReadMarkdown(path string) (string, error) {
 // RenderMarkdown converts Markdown source to HTML.
 func RenderMarkdown(source string) (string, error) {
 	var output bytes.Buffer
-	if err := goldmark.Convert([]byte(source), &output); err != nil {
+	parser := goldmark.New(goldmark.WithExtensions(extension.GFM))
+	if err := parser.Convert([]byte(source), &output); err != nil {
 		return "", err
 	}
 	return output.String(), nil
