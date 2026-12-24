@@ -47,6 +47,8 @@ type Config struct {
 	Prefix string
 	// BaseURL: "http://127.0.0.1:7273" -> target of {Prefix}/:name/tests
 	BaseURL string
+	// TestsMiddleware: []gin.HandlerFunc{perms.Require("perm", "manage")} -> guards {Prefix}/:name/tests
+	TestsMiddleware []gin.HandlerFunc
 }
 
 // FileEntry describes one file or directory inside a module folder.

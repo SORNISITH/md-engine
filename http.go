@@ -19,7 +19,7 @@ func (e *Engine) RegisterRoutes(router gin.IRouter) {
 	g := router.Group(e.prefix())
 	g.GET("", e.listHandler)
 	g.GET("/:name", e.moduleHandler)
-	g.GET("/:name/tests", e.testsHandler)
+	g.Group("", e.TestsMiddleware...).GET("/:name/tests", e.testsHandler)
 }
 
 func (e *Engine) prefix() string {

@@ -23,6 +23,7 @@ if err := docs.Init(); err != nil {
 | `Router` | `gin.IRouter` | set -> mounts routes |
 | `Prefix` | `string` | `"/api/modules"` |
 | `BaseURL` | `string` | target for `/:name/tests` |
+| `TestsMiddleware` | `[]gin.HandlerFunc` | none; e.g. `perms.Require("perm", "manage")` |
 
 ### `endpoints.json`
 
