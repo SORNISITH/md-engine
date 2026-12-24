@@ -50,9 +50,6 @@ require (
 	if modules[0].ReleaseDate == "" {
 		t.Fatal("expected fallback release date")
 	}
-	if modules[0].Description != "Use alpha." {
-		t.Fatalf("unexpected description: %q", modules[0].Description)
-	}
 	if !strings.Contains(modules[0].ReadmeHTML, "<h1>Alpha</h1>") || !strings.Contains(modules[0].ReadmeHTML, "<code") {
 		t.Fatalf("expected rendered markdown html, got %s", modules[0].ReadmeHTML)
 	}

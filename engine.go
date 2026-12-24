@@ -30,12 +30,13 @@ import (
 	"github.com/yuin/goldmark/extension"
 )
 
-// ErrModuleNotFound is returned when a requested module does not exist.
+// ErrModuleNotFound [Public]: returned when a requested module does not exist.
 var ErrModuleNotFound = errors.New("module not found")
 
-// ErrUnsupportedFile is returned when ReadMarkdown is not given a .md file.
+// ErrUnsupportedFile [Public]: returned when ReadMarkdown is not given a .md file.
 var ErrUnsupportedFile = errors.New("md-engine: only .md files are supported")
 
+// Config [Public]: settings and dependencies.
 type Config struct {
 	Root          string   // "."
 	ReadmeNames   []string // []string{"README.md"}
@@ -51,15 +52,14 @@ type Config struct {
 	TestsMiddleware []gin.HandlerFunc
 }
 
-// FileEntry describes one file or directory inside a module folder.
+// FileEntry [Public]: one file or folder of a module.
 type FileEntry struct {
 	Path string
 	Dir  bool
 	Size int64
 }
 
-// Endpoint describes a clickable HTTP endpoint exposed by a module and the
-// expected result used when running its endpoint tests.
+// Endpoint [Public]: one endpoint and its expected result.
 type Endpoint struct {
 	Method       string `json:"method"`
 	Path         string `json:"path"`
@@ -69,7 +69,7 @@ type Endpoint struct {
 	ExpectBody   string `json:"expect_body,omitempty"`
 }
 
-// EndpointTest is the result of calling one module endpoint during a test run.
+// EndpointTest [Public]: result of one endpoint test.
 type EndpointTest struct {
 	Method         string `json:"method"`
 	Path           string `json:"path"`
@@ -81,13 +81,14 @@ type EndpointTest struct {
 	Detail         string `json:"detail"`
 }
 
-// Module describes one module folder, its version, its README, and its files.
+// Module [Public]: one module with its version, README and files.
 type Module struct {
 	Name        string
 	Path        string
 	RepoURL     string
 	Version     string
 	ReleaseDate string
+	// Deprecated: always empty.
 	Description string
 	Dir         string
 	ReadmeFile  string
@@ -98,7 +99,7 @@ type Module struct {
 	Tree        string
 }
 
-// The first scan is cached for the life of the process.
+// Engine [Public]: docs module.
 type Engine struct {
 	Config
 	root     string
@@ -107,6 +108,7 @@ type Engine struct {
 	cached   []Module
 }
 
+// New [Public]: creates the engine.
 func New(config Config) *Engine {
 	if strings.TrimSpace(config.Root) == "" {
 		config.Root = "."
@@ -120,6 +122,7 @@ func New(config Config) *Engine {
 	return &Engine{Config: config}
 }
 
+// Init [Public]: checks the root folder and mounts the routes.
 func (e *Engine) Init() error {
 	info, err := os.Stat(e.Config.Root)
 	if err != nil {
@@ -151,8 +154,7 @@ func (e *Engine) Init() error {
 	return nil
 }
 
-// Modules returns all module folders containing a go.mod file, sorted by name.
-// The scan, README render, and git lookup are cached after the first call.
+// Modules [Public]: returns all modules under Root.
 func (e *Engine) Modules() ([]Module, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -200,7 +202,6 @@ func (e *Engine) Modules() ([]Module, error) {
 			module.ReadmeFile = relative
 			if raw, readErr := e.ReadMarkdown(readmePath); readErr == nil {
 				module.Readme = raw
-				module.Description = extractDescription(raw)
 				if rendered, renderErr := RenderMarkdown(raw); renderErr == nil {
 					module.ReadmeHTML = rendered
 				}
@@ -221,6 +222,7 @@ func (e *Engine) Modules() ([]Module, error) {
 	return cloneModules(modules), nil
 }
 
+// cloneModules [Private]: copies the module list.
 func cloneModules(modules []Module) []Module {
 	cloned := append([]Module(nil), modules...)
 	for i := range cloned {
@@ -230,7 +232,7 @@ func cloneModules(modules []Module) []Module {
 	return cloned
 }
 
-// Module looks up one module by folder/name or full module path.
+// Module [Public]: returns one module by name or path.
 func (e *Engine) Module(name string) (Module, error) {
 	modules, err := e.Modules()
 	if err != nil {
@@ -244,8 +246,7 @@ func (e *Engine) Module(name string) (Module, error) {
 	return Module{}, ErrModuleNotFound
 }
 
-// ReadMarkdown reads a Markdown file inside the configured root directory.
-// Paths may be relative to Root or absolute, but must not escape Root.
+// ReadMarkdown [Public]: reads a .md file inside Root.
 func (e *Engine) ReadMarkdown(path string) (string, error) {
 	if e.root == "" {
 		return "", errors.New("md-engine: call Init before using Engine")
@@ -276,7 +277,7 @@ func (e *Engine) ReadMarkdown(path string) (string, error) {
 	return string(content), nil
 }
 
-// RenderMarkdown converts Markdown source to HTML.
+// RenderMarkdown [Public]: converts Markdown source to HTML.
 func RenderMarkdown(source string) (string, error) {
 	var output bytes.Buffer
 	parser := goldmark.New(goldmark.WithExtensions(extension.GFM))
@@ -286,7 +287,7 @@ func RenderMarkdown(source string) (string, error) {
 	return output.String(), nil
 }
 
-// RunEndpointTests calls each configured endpoint and checks its response.
+// RunEndpointTests [Public]: calls each configured endpoint and checks its response.
 func (e *Engine) RunEndpointTests(ctx context.Context, name, baseURL string) ([]EndpointTest, error) {
 	module, err := e.Module(name)
 	if err != nil {
@@ -352,6 +353,7 @@ func (e *Engine) RunEndpointTests(ctx context.Context, name, baseURL string) ([]
 	return results, nil
 }
 
+// readEndpoints [Private]: reads an endpoints.json file.
 func readEndpoints(path string) []Endpoint {
 	content, err := os.ReadFile(path)
 	if err != nil {
@@ -381,7 +383,7 @@ func readEndpoints(path string) []Endpoint {
 	return valid
 }
 
-// repositoryURL builds a GitHub URL from a module path.
+// repositoryURL [Private]: builds a GitHub URL from a module path.
 func repositoryURL(modulePath string) string {
 	const prefix = "github.com/"
 	if !strings.HasPrefix(modulePath, prefix) {
@@ -394,6 +396,7 @@ func repositoryURL(modulePath string) string {
 	return "https://github.com/" + parts[0] + "/" + parts[1]
 }
 
+// findReadme [Private]: returns the README path of a folder.
 func findReadme(dir string, names []string) string {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -412,37 +415,9 @@ func findReadme(dir string, names []string) string {
 	return ""
 }
 
-func extractDescription(markdown string) string {
-	lines := strings.Split(markdown, "\n")
-	inCode := false
-	for _, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "```") {
-			inCode = !inCode
-			continue
-		}
-		if inCode || trimmed == "" || strings.HasPrefix(trimmed, "#") ||
-			strings.HasPrefix(trimmed, "|") || strings.HasPrefix(trimmed, "---") {
-			continue
-		}
-		text := strings.NewReplacer("`", "", "**", "", "__", "", "*", "").Replace(trimmed)
-		text = strings.TrimSpace(text)
-		if text == "" {
-			continue
-		}
-		if len(text) > 180 {
-			runes := []rune(text)
-			if len(runes) > 180 {
-				text = string(runes[:177]) + "..."
-			}
-		}
-		return text
-	}
-	return ""
-}
-
 var pseudoVersionPattern = regexp.MustCompile(`-(\d{14})-[0-9a-fA-F]{12}$`)
 
+// resolveReleaseDate [Private]: returns the date from the version, git or file times.
 func resolveReleaseDate(root, dirName, version string) string {
 	if match := pseudoVersionPattern.FindStringSubmatch(version); len(match) == 2 {
 		if parsed, err := time.Parse("20060102150405", match[1]); err == nil {
@@ -479,6 +454,7 @@ func resolveReleaseDate(root, dirName, version string) string {
 	return ""
 }
 
+// scanModuleFiles [Private]: returns the files and the tree of a folder.
 func scanModuleFiles(dir string) ([]FileEntry, []string) {
 	var files []FileEntry
 	var lines []string
@@ -528,6 +504,7 @@ func scanModuleFiles(dir string) ([]FileEntry, []string) {
 	return files, lines
 }
 
+// readModulePath [Private]: reads the module path from go.mod.
 func readModulePath(path string) (string, bool) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -544,6 +521,7 @@ func readModulePath(path string) (string, bool) {
 	return "", false
 }
 
+// readRequiredVersions [Private]: reads the required versions from go.mod.
 func readRequiredVersions(path string) (map[string]string, error) {
 	file, err := os.Open(path)
 	if err != nil {

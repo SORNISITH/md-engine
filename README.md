@@ -31,6 +31,12 @@ if err := docs.Init(); err != nil {
 [{"method": "GET", "path": "/api/modules", "label": "Module list", "expect_status": 200, "expect_body": "\"auth-api\""}]
 ```
 
+## Custom
+
+```go
+mdengine.Config{Router: router, Prefix: "/docs", TestsMiddleware: []gin.HandlerFunc{perms.Require("perm", authperm.ActManage)}}
+```
+
 ## API
 
 - `mdengine.New(config Config) *Engine`

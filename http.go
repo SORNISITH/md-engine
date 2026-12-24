@@ -10,11 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Routes (Config.Router set, Prefix default "/api/modules"):
-//
-//	GET {prefix}             list
-//	GET {prefix}/:name       detail + readme_html + endpoints
-//	GET {prefix}/:name/tests run endpoints.json against Config.BaseURL
+// RegisterRoutes [Public]: mounts the routes under Config.Prefix.
 func (e *Engine) RegisterRoutes(router gin.IRouter) {
 	g := router.Group(e.prefix())
 	g.GET("", e.listHandler)
@@ -22,6 +18,7 @@ func (e *Engine) RegisterRoutes(router gin.IRouter) {
 	g.Group("", e.TestsMiddleware...).GET("/:name/tests", e.testsHandler)
 }
 
+// prefix [Private]: returns the clean route prefix.
 func (e *Engine) prefix() string {
 	p := "/" + strings.Trim(strings.TrimSpace(e.Prefix), "/")
 	if p == "/" {
@@ -30,6 +27,7 @@ func (e *Engine) prefix() string {
 	return p
 }
 
+// listHandler [Route]: GET /api/modules
 func (e *Engine) listHandler(c *gin.Context) {
 	modules, err := e.Modules()
 	if err != nil {
@@ -47,6 +45,7 @@ func (e *Engine) listHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, items)
 }
 
+// moduleHandler [Route]: GET /api/modules/:name
 func (e *Engine) moduleHandler(c *gin.Context) {
 	m, ok := e.lookup(c)
 	if !ok {
@@ -72,6 +71,7 @@ func (e *Engine) moduleHandler(c *gin.Context) {
 	})
 }
 
+// testsHandler [Route]: GET /api/modules/:name/tests
 func (e *Engine) testsHandler(c *gin.Context) {
 	m, ok := e.lookup(c)
 	if !ok {
@@ -97,6 +97,7 @@ func (e *Engine) testsHandler(c *gin.Context) {
 	})
 }
 
+// lookup [Private]: finds the module from the URL or replies with an error.
 func (e *Engine) lookup(c *gin.Context) (Module, bool) {
 	m, err := e.Module(c.Param("name"))
 	if errors.Is(err, ErrModuleNotFound) {
