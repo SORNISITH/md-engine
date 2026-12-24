@@ -321,7 +321,7 @@ func (e *Engine) RunEndpointTests(ctx context.Context, name, baseURL string) ([]
 	}
 	client := &http.Client{
 		Timeout:   15 * time.Second,
-		Transport: &http.Transport{Proxy: nil},
+		Transport: &http.Transport{Proxy: nil, DisableKeepAlives: true},
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
