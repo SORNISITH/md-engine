@@ -20,20 +20,23 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/alecthomas/chroma/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/yuin/goldmark"
+	highlighting "github.com/yuin/goldmark-highlighting/v2"
 	"github.com/yuin/goldmark/extension"
 )
 
 // ErrModuleNotFound [Public]: returned when a requested module does not exist.
 var ErrModuleNotFound = errors.New("module not found")
 
-// ErrUnsupportedFile [Public]: returned when ReadMarkdown is not given a .md file.
+// ErrUnsupportedFile [Public]: returned when ReadMarkdown is not given a .md or README file.
 var ErrUnsupportedFile = errors.New("md-engine: only .md files are supported")
 
 // Config [Public]: settings and dependencies.
@@ -41,6 +44,8 @@ type Config struct {
 	Root          string   // "."
 	ReadmeNames   []string // []string{"README.md"}
 	EndpointsFile string   // "endpoints.json"
+	// Render: mdengine.RenderMarkdown (default) -> README source to safe HTML
+	Render func(source string) (string, error)
 
 	// Router: r -> Init mounts GET {Prefix}, {Prefix}/:name, {Prefix}/:name/tests
 	Router gin.IRouter
@@ -118,6 +123,9 @@ func New(config Config) *Engine {
 	}
 	if strings.TrimSpace(config.EndpointsFile) == "" {
 		config.EndpointsFile = "endpoints.json"
+	}
+	if config.Render == nil {
+		config.Render = RenderMarkdown
 	}
 	return &Engine{Config: config}
 }
@@ -202,7 +210,7 @@ func (e *Engine) Modules() ([]Module, error) {
 			module.ReadmeFile = relative
 			if raw, readErr := e.ReadMarkdown(readmePath); readErr == nil {
 				module.Readme = raw
-				if rendered, renderErr := RenderMarkdown(raw); renderErr == nil {
+				if rendered, renderErr := e.Config.Render(raw); renderErr == nil {
 					module.ReadmeHTML = rendered
 				}
 			}
@@ -246,12 +254,13 @@ func (e *Engine) Module(name string) (Module, error) {
 	return Module{}, ErrModuleNotFound
 }
 
-// ReadMarkdown [Public]: reads a .md file inside Root.
+// ReadMarkdown [Public]: reads a .md or README file inside Root.
 func (e *Engine) ReadMarkdown(path string) (string, error) {
 	if e.root == "" {
 		return "", errors.New("md-engine: call Init before using Engine")
 	}
-	if !strings.EqualFold(filepath.Ext(path), ".md") {
+	isReadme := slices.ContainsFunc(e.Config.ReadmeNames, func(name string) bool { return strings.EqualFold(name, filepath.Base(path)) })
+	if !isReadme && !strings.EqualFold(filepath.Ext(path), ".md") {
 		return "", ErrUnsupportedFile
 	}
 	resolved := path
@@ -277,11 +286,24 @@ func (e *Engine) ReadMarkdown(path string) (string, error) {
 	return string(content), nil
 }
 
+// codeStyle [Private]: light code colors without a background.
+var codeStyle = chroma.MustNewStyle("md-engine", chroma.StyleEntries{
+	chroma.Comment:       "#6b6b6b",
+	chroma.Keyword:       "#1f5fa8",
+	chroma.NameFunction:  "#6f42c1",
+	chroma.NameBuiltin:   "#6f42c1",
+	chroma.NameTag:       "#1f5fa8",
+	chroma.NameAttribute: "#6f42c1",
+	chroma.LiteralString: "#1a7f37",
+	chroma.LiteralNumber: "#9a6700",
+})
+
+var markdown = goldmark.New(goldmark.WithExtensions(extension.GFM, highlighting.NewHighlighting(highlighting.WithCustomStyle(codeStyle))))
+
 // RenderMarkdown [Public]: converts Markdown source to HTML.
 func RenderMarkdown(source string) (string, error) {
 	var output bytes.Buffer
-	parser := goldmark.New(goldmark.WithExtensions(extension.GFM))
-	if err := parser.Convert([]byte(source), &output); err != nil {
+	if err := markdown.Convert([]byte(source), &output); err != nil {
 		return "", err
 	}
 	return output.String(), nil

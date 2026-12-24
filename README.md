@@ -1,4 +1,6 @@
-# md-engine
+# md-engine: Module docs for Go
+
+Finds the Go modules in a project and serves their README as HTML with colored code, plus version, file list and endpoints as JSON. It can also call each endpoint and report if it works.
 
 ## Configuration
 
@@ -20,6 +22,7 @@ if err := docs.Init(); err != nil {
 | `Root` | `string` | `"."` (folder with `go.mod`) |
 | `ReadmeNames` | `[]string` | `["README.md"]` |
 | `EndpointsFile` | `string` | `"endpoints.json"` |
+| `Render` | `func(source string) (string, error)` | `mdengine.RenderMarkdown`; must return safe HTML |
 | `Router` | `gin.IRouter` | set -> mounts routes |
 | `Prefix` | `string` | `"/api/modules"` |
 | `BaseURL` | `string` | target for `/:name/tests` |
@@ -37,6 +40,12 @@ if err := docs.Init(); err != nil {
 mdengine.Config{Router: router, Prefix: "/docs", TestsMiddleware: []gin.HandlerFunc{perms.Require("perm", authperm.ActManage)}}
 ```
 
+Other document type:
+
+```go
+mdengine.Config{Root: ".", ReadmeNames: []string{"README.adoc"}, Render: myAsciiDoc} // func(source string) (html string, err error)
+```
+
 ## API
 
 - `mdengine.New(config Config) *Engine`
@@ -46,7 +55,7 @@ mdengine.Config{Router: router, Prefix: "/docs", TestsMiddleware: []gin.HandlerF
 - `(e *Engine) Module(name string) (Module, error)`
 - `(e *Engine) ReadMarkdown(path string) (string, error)`
 - `(e *Engine) RunEndpointTests(ctx, name, baseURL string) ([]EndpointTest, error)`
-- `mdengine.RenderMarkdown(source string) (string, error)`
+- `mdengine.RenderMarkdown(source string) (string, error)` (GFM, colored code: ` ```go `)
 
 ## Endpoints
 
