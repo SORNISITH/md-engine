@@ -39,7 +39,7 @@ func (e *Engine) listHandler(c *gin.Context) {
 		items = append(items, gin.H{
 			"name": m.Name, "version": m.Version, "path": m.Path,
 			"repo_url": m.RepoURL, "release_date": m.ReleaseDate,
-			"description": m.Description, "file_count": len(m.Files),
+			"file_count": len(m.Files),
 		})
 	}
 	c.JSON(http.StatusOK, items)
@@ -65,7 +65,7 @@ func (e *Engine) moduleHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"name": m.Name, "version": m.Version, "path": m.Path,
 		"repo_url": m.RepoURL, "release_date": m.ReleaseDate,
-		"description": m.Description, "readme_file": m.ReadmeFile,
+		"readme_file": m.ReadmeFile,
 		"readme_html": m.ReadmeHTML, "tree": m.Tree,
 		"files": files, "endpoints": endpoints,
 	})

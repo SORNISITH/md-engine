@@ -93,8 +93,6 @@ type Module struct {
 	RepoURL     string
 	Version     string
 	ReleaseDate string
-	// Deprecated: always empty.
-	Description string
 	Dir         string
 	ReadmeFile  string
 	Readme      string
