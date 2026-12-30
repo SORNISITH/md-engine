@@ -1,5 +1,7 @@
 # md-engine: Module docs for Go
 
+**[Example](https://sornisith.github.io/example/md-engine)**
+
 Finds the Go modules in a project and serves their README as HTML with colored code, plus version, file list and endpoints as JSON. It can also call each endpoint and report if it works.
 
 ## Configuration
